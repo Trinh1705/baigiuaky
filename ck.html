@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Movie Discovery App</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --bg-elev: #151a23;
+  --text: #e6e6e6;
+  --muted: #9aa4b2;
+  --accent: #7c9cff;
+  --border: #232838;
+  --shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  font-family: 'Segoe UI',sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+.site-header {
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 20px;background:rgba(15,17,21,0.9);
+  backdrop-filter:blur(8px);position:sticky;top:0;z-index:50;
+}
+.site-header h1 {font-size:20px;}
+.theme-toggle{position:relative;display:inline-block;width:52px;height:28px;cursor:pointer}
+.theme-toggle input{display:none}
+.theme-toggle .slider{position:absolute;inset:0;background:#2a2f3f;border-radius:999px;transition:.25s}
+.theme-toggle .slider::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.25s}
+.theme-toggle input:checked+.slider::after{transform:translateX(24px)}
+.app-grid {display:grid;grid-template-columns:280px 1fr;gap:16px;padding:16px}
+@media(max-width:900px){.app-grid{grid-template-columns:1fr}}
+.sidebar{background:var(--bg-elev);border:1px solid var(--border);border-radius:16px;padding:16px}
+.sidebar .label{font-weight:600;margin-bottom:8px;color:var(--muted)}
+.sidebar input[type="text"]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none}
+.genre-list{display:grid;gap:6px;max-height:360px;overflow:auto}
+.checkbox{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 10px;border-radius:10px;transition:background .2s}
+.checkbox:hover{background:rgba(124,156,255,0.08)}
+.checkbox input{appearance:none;width:18px;height:18px;border:2px solid var(--border);border-radius:6px;display:grid;place-items:center}
+.checkbox input:checked{background:var(--accent);border-color:var(--accent)}
+.checkbox input:checked::after{content:"✓";font-size:12px;color:#0b1022}
+.btn{padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(180deg,#2a3144,#202636);color:#fff;cursor:pointer}
+.movies-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+.card{background:var(--bg-elev);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transform:translateY(0);transition:transform .2s,border-color .2s,box-shadow .2s;opacity:0;animation:fadeIn .5s forwards}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 24px rgba(0,0,0,0.4)}
+.poster img{width:100%;display:block}
+.card-body{padding:12px}
+.card-title{font-size:16px;font-weight:700;margin-bottom:4px}
+.card-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.badge{padding:2px 8px;border-radius:999px;border:1px solid var(--border);font-size:11px;background:rgba(124,156,255,0.12)}
+.modal{position:fixed;inset:0;display:none}
+.modal[aria-hidden="false"]{display:block}
+.modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px)}
+.modal-content{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,92vw);background:var(--bg-elev);border-radius:18px;overflow:hidden;animation:slideUp .3s}
+.modal-close{position:absolute;right:12px;top:10px;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}
+.modal-body{display:grid;grid-template-columns:240px 1fr;gap:16px;padding:18px}
+.modal-poster img{width:100%;border-radius:12px}
+.modal-title{font-size:22px;margin-bottom:6px}
+.modal-sub{color:var(--muted);margin-bottom:10px}
+.modal-genres{display:flex;flex-wrap:wrap;gap:6px}
+.modal-desc{color:#b7bfd1}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes slideUp{from{transform:translate(-50%,60%);opacity:0}to{transform:translate(-50%,-50%);opacity:1}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <h1>Movie Discovery</h1>
+  <div class="header-actions">
+    <label class="theme-toggle">
+      <input id="themeSwitch" type="checkbox" aria-label="Chuyển sang chế độ tối">
+      <span class="slider"></span>
+    </label>
+  </div>
+</header>
+<main class="app-grid">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <label for="searchInput" class="label">Tìm kiếm phim</label>
+      <input id="searchInput" type="text" placeholder="Nhập tên phim...">
+    </div>
+    <div class="sidebar-section">
+      <h3 class="label">Lọc theo thể loại</h3>
+      <div id="genreFilters" class="genre-list"></div>
+    </div>
+    <div class="sidebar-section">
+      <button id="clearFilters" class="btn">Xóa bộ lọc</button>
+    </div>
+  </aside>
+  <section>
+    <div id="moviesGrid" class="movies-grid" aria-live="polite"></div>
+  </section>
+</main>
+<div id="modal" class="modal" aria-hidden="true">
+  <div class="modal-overlay" id="modalOverlay"></div>
+  <div class="modal-content">
+    <button id="modalClose" class="modal-close" aria-label="Đóng">&times;</button>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+<script>
+const MOVIES=[
+{id:2,title:"Interstellar",year:2014,rating:8.6,genres:["Sci-Fi","Drama","Adventure"],poster:"https://image.tmdb.org/t/p/w500/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg",overview:"Phi hành gia du hành qua hố sâu..."},
+{id:3,title:"The Dark Knight",year:2008,rating:9.0,genres:["Action","Crime","Drama"],poster:"https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",overview:"Batman đối đầu Joker..."},
+{id:4,title:"Spirited Away",year:2001,rating:8.6,genres:["Animation","Fantasy","Family"],poster:"https://image.tmdb.org/t/p/w500/oRvMaJOmapypFUcQqpgHMZA6qL9.jpg",overview:"Cô bé lạc vào thế giới linh hồn..."},
+{id:5,title:"Parasite",year:2019,rating:8.5,genres:["Thriller","Drama"],poster:"https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",overview:"Hai gia đình khác tầng lớp..."},
+{id:6,title:"La La Land",year:2016,rating:8.0,genres:["Romance","Drama","Music"],poster:"https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",overview:"Chuyện tình nghệ sĩ ở LA..."},
+{id:7,title:"Your Name",year:2016,rating:8.4,genres:["Animation","Romance","Fantasy"],poster:"https://image.tmdb.org/t/p/w500/q719jXXEzOoYaps6babgKnONONX.jpg",overview:"Hai người xa lạ hoán đổi thân xác..."},
+{id:9,title:"Dune",year:2021,rating:8.0,genres:["Sci-Fi","Adventure","Drama"],poster:"https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",overview:"Thái tử trẻ đối mặt định mệnh..."},
+{id:10,title:"Coco",year:2017,rating:8.4,genres:["Animation","Family","Music"],poster:"https://image.tmdb.org/t/p/w500/gGEsBPAijhVUFoiNpgZXqRVWJt2.jpg",overview:"Cậu bé mê nhạc lạc vào cõi chết..."}
+];const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
+let state={search:"",selectedGenres:new Set()};
+const searchInput=$("#searchInput"),genreFilters=$("#genreFilters"),moviesGrid=$("#moviesGrid"),clearBtn=$("#clearFilters"),modal=$("#modal"),modalOverlay=$("#modalOverlay"),modalClose=$("#modalClose"),modalBody=$("#modalBody");
+function uniqueGenres(list){return[...new Set(list.flatMap(m=>m.genres))].sort();}
+function renderGenreFilters(){genreFilters.innerHTML="";uniqueGenres(MOVIES).forEach(g=>{const wrap=document.createElement("label");wrap.className="checkbox";wrap.innerHTML=`<input type="checkbox" value="${g}"><span>${g}</span>`;wrap.querySelector("input").addEventListener("change",e=>{e.target.checked?state.selectedGenres.add(g):state.selectedGenres.delete(g);renderMovies();});genreFilters.appendChild(wrap);});}
+function applyFilters(){const q=state.search.trim().toLowerCase();return MOVIES.filter(m=>(!q||m.title.toLowerCase().includes(q))&&(state.selectedGenres.size===0||[...state.selectedGenres].every(g=>m.genres.includes(g))));}
+function renderMovies(){moviesGrid.innerHTML="";applyFilters().forEach(m=>{const card=document.createElement("article");card.className="card";card.innerHTML=`<div class="poster"><img src="${m.poster}" alt="${m.title}"></div><div class="card-body"><h3 class="card-title">${m.title}</h3><div class="card-meta"><span class="badge">${m.year}</span><span>⭐ ${m.rating}</span></div></div>`;card.addEventListener("click",()=>openModal(m));moviesGrid.appendChild(card);});}
+function openModal(m){modalBody.innerHTML=`<div class="modal-poster"><img src="${m.poster}" alt="${m.title}"></div><div><h2 class="modal-title">${m.title}</h2><div class="modal-sub">Năm: ${m.year} · ⭐ ${m.rating}</div><div class="modal-genres">${m.genres.map(g=>`<span class="badge">${g}</span>`).join("")}</div><p class="modal-desc">${m.overview}</p></div>`;modal.setAttribute("aria-hidden","false");}
+function closeModal(){modal.setAttribute("aria-hidden","true");}
+modalOverlay.addEventListener("click",closeModal);modalClose.addEventListener("click",closeModal);document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+searchInput.addEventListener("input",e=>{state.search=e.target.value;renderMovies();});
+clearBtn.addEventListener("click",()=>{state.search="";state.selectedGenres.clear();searchInput.value="";$$("input[type=checkbox]").forEach(i=>i.checked=false);renderMovies();});
+document.addEventListener("DOMContentLoaded",()=>{renderGenreFilters();renderMovies();});
+</script>
+</body>
+</html>
